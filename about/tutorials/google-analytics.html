@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Set up a Google Analytics 4 web stream, publish the tag, verify page views and share reports.">
+<title>Set up Google Analytics for a blog-webCLI site</title>
+<link rel="canonical" href="https://blog.webcli.app/about/tutorials/google-analytics.html">
+<link rel="stylesheet" href="/about/tutorials/tutorials.css">
+</head>
+<body>
+<main>
+<nav class="actions" aria-label="Site"><a href="/">Open the editor</a><a href="/about/">About</a><a href="/about/tutorials/">Tutorials and guides</a></nav>
+<h1>Set up Google Analytics for a blog-webCLI site</h1>
+<p class="lead">Create a Google Analytics 4 web stream, add its tag to a published blog, verify page views and optionally share the reports.</p>
+<p>This guide uses the direct Google tag, the simplest route for a new setup. You need a Google account, a published blog-webCLI site, and permission to save settings to its GitHub repository. Google may change its interface or ask you to accept terms.</p>
+<p>Analytics is optional. Google&#39;s script runs on your readers&#39; pages and their browsers contact Google; it does not run in the editor preview. Review your privacy notice, consent obligations and Google settings before enabling it. This setup does not itself provide a consent banner or consent management.</p>
+<h2>1. Create a web stream</h2>
+<ol><li>Open <a href="https://analytics.google.com/" rel="noopener noreferrer">Google Analytics</a> and sign in. If this is your first Analytics account, choose <strong>Start measuring</strong> and follow the account and property setup. Otherwise, select the appropriate account and use <strong>Admin → Create → Property</strong> if you need a new property.</li><li>Name the property, select its reporting time zone and currency, and complete Google&#39;s business and terms prompts.</li><li>Add a <strong>Web</strong> data stream for your published site URL. Review the enhanced measurement options, name the stream and select <strong>Create stream</strong>.</li><li>Open the stream details and copy its <strong>Measurement ID</strong>, beginning with <code>G-</code>. For an existing stream, find it under <strong>Admin → Data collection and modification → Data streams</strong>.</li></ol>
+<p>See <a href="https://support.google.com/analytics/answer/9304153" rel="noopener noreferrer">Google&#39;s setup instructions</a> if the account or stream screens differ. An existing property and stream can be reused; don&#39;t create another just for this tutorial.</p>
+<h2>2. Add the tag in blog-webCLI</h2>
+<ol><li>Open <a href="https://blog.webcli.app/" rel="noopener noreferrer">blog-webCLI</a>, sign in and open your blog repository. Choose <strong>Settings → Comments and analytics</strong>.</li><li>In <strong>Analytics script</strong>, enter <code>https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX</code>, replacing <code>G-XXXXXXXXXX</code> with your own measurement ID.</li><li>Leave <strong>Attributes</strong> empty unless you specifically need a supported script attribute. Do not paste Google&#39;s entire HTML snippet into this field: blog-webCLI generates the initialization and script tags.</li><li>Choose <strong>Save settings…</strong>. Review the preflight, including the repository, branch, number of files and size, then choose <strong>Commit and push</strong>. Analytics changes regenerate the site&#39;s pages; a large blog can take time.</li><li>Wait for your hosting deployment to finish before checking the live site.</li></ol>
+<p><img src="/about/tutorials/analytics-settings.png" alt="The Analytics script and Attributes fields in blog-webCLI settings, with the existing script address masked" loading="lazy"></p>
+<p>The script address is masked in this screenshot. Paste the URL into <strong>Analytics script</strong>, not <strong>Attributes</strong>.</p>
+<p><strong>Already using Google Tag Manager?</strong> Check the existing container and tags before replacing anything: a different container can stop existing tags from running, and adding a second Google tag can duplicate page views. Instead of the direct URL above, use <code>https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX</code> with your container ID. Configure a Google tag with your measurement ID and an All Pages trigger in that container, then submit and publish the container. blog-webCLI supports only the default <code>dataLayer</code>. Keep access to the existing container if you need its other tags.</p>
+<h2>3. Verify on the published site</h2>
+<p>Open the published site in a new tab, then in Analytics open <strong>Reports → Realtime overview</strong>. Look for your page title under <strong>Views by Page title and screen name</strong> and <code>page_view</code> under <strong>Event count by Event name</strong>. Realtime data can take a little time to appear; check the selected property and stream, and try a browser without an analytics blocker if nothing appears.</p>
+<p>The editor preview doesn&#39;t execute the tag. A request appearing in browser developer tools is not by itself proof that Analytics received or processed it; check Realtime. Other visitors may also appear in the report.</p>
+<h2>4. Share reports with another Google user</h2>
+<ol><li>In Analytics, select the correct property and open <strong>Admin → Property access management</strong>. You need the <strong>Administrator</strong> role to manage access.</li><li>Choose <strong>+ → Add users</strong>. Enter the person&#39;s Google account email address and press <strong>Enter</strong>. Enter the address alone, without a display name or angle brackets.</li><li>Select <strong>Viewer</strong> for read-only access to reports and configuration. Choose a more powerful role only if needed; for example, <strong>Editor</strong> can change property settings. Optional data restrictions can hide cost or revenue metrics.</li><li>Leave <strong>Notify new users by email</strong> checked if you want Google to send an invitation, then choose <strong>Add</strong>. The person signs in to Analytics with that Google account.</li></ol>
+<p><img src="/about/tutorials/analytics-viewer-role.png" alt="Google Analytics role choices with Viewer selected" loading="lazy"></p>
+<p>Property access covers this property; it does not give access to a separate Google Tag Manager container. Manage Tag Manager access separately if needed.</p>
+<h2>Remove analytics</h2>
+<p>To stop loading the configured analytics script, clear <strong>Analytics script</strong> in blog-webCLI settings, review the regenerated pages in the preflight and publish them. Verify the deployed site afterward. This does not delete historical Google Analytics data or remove tags installed separately.</p>
+<p><a href="/about/tutorials/">Tutorials and guides</a> · <a href="/">Open the editor</a></p>
+<footer>blog-webCLI · <a href="https://github.com/tejaswigowda/blog-webCLI">Source and documentation</a></footer>
+</main>
+</body>
+</html>

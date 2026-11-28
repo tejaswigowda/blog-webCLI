@@ -6,6 +6,7 @@ Start with the [About page](../about/) for the project overview and four live sa
 
 - [Quick WordPress migration guide](../about/WP-MIGRATION-GUIDE.md)
 - [Tutorials and case studies](../about/tutorials/)
+- [Set up Google Analytics](../about/tutorials/google-analytics.html)
 - [Recreate webcli.app](../about/tutorials/recreate-webcli-app.html)
 - [Rebuild the Lyceum Shorts catalogue](../about/tutorials/rebuild-lyceumshorts.html)
 - [Update a WordPress import](../about/tutorials/update-dealsinaz.html)

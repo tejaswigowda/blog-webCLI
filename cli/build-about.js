@@ -12,6 +12,7 @@ const pages = [
   { source: 'docs/tutorial.md', out: 'about/tutorials/recreate-webcli-app.html', title: 'Recreating webcli.app with blog-webCLI', description: 'How an existing tool directory was rebuilt with canonical markdown, structured content and Custom CSS.' },
   { source: 'docs/lyceum-tutorial.md', out: 'about/tutorials/rebuild-lyceumshorts.html', title: 'Rebuilding Lyceum Shorts with blog-webCLI', description: 'How Lyceum Shorts kept its self-hosted HLS player and public URLs while moving its static site build to blog-webCLI.' },
   { source: 'docs/dealsinaz-tutorial.md', out: 'about/tutorials/update-dealsinaz.html', title: 'Updating Deals in AZ from WordPress', description: 'A one-time, five-day update to an existing WordPress import, with media, URL and cutover checks.' },
+  { source: 'docs/google-analytics-tutorial.md', out: 'about/tutorials/google-analytics.html', title: 'Set up Google Analytics for a blog-webCLI site', description: 'Set up a Google Analytics 4 web stream, publish the tag, verify page views and share reports.' },
 ];
 
 for (const page of pages) {
