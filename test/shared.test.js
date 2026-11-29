@@ -171,6 +171,18 @@ test('publish into a folder: work pushed since planning is not overwritten, even
   assert.ok(server.files('example/site')['blog/posts/fresh-post.md'].includes('Someone else'));
 });
 
+test('retrying a publish reuses an identical image already uploaded to the shared repository', async () => {
+  const { server, authed } = await world();
+  const bytes = Uint8Array.from([137, 80, 78, 71, 9]);
+  const head = await authed.headCommit('example/site', 'main');
+  const uploaded = await authed.commit('example/site', { branch: 'main', parent: head.sha, baseTree: head.treeSha, files: [{ path: 'images/fresh.png', content: bytes }], message: 'Earlier image upload' });
+  const plan = await planChange(authed, { repo: SITE, branch: 'main', slug: 'fresh-post', text: NEW_POST('cover: asset:images/fresh.png\n'), staged: [{ key: 'images', path: 'fresh.png', bytes }] });
+  const receipt = await executePlan(authed, plan);
+  assert.equal(receipt.commits.length, 1, 'no second image commit');
+  assert.equal(server.state['example/site'].commits[receipt.commits[0].sha].parents[0], uploaded.sha);
+  assert.equal(JSON.parse(server.files('example/site')['blog/assets.lock.json'])['images/fresh.png'], uploaded.sha);
+});
+
 test('corrections: a pull request from a folder; staged images in the same repository are refused', async () => {
   const { server, authed } = await world();
   const slug = 'markdown-is-the-format';

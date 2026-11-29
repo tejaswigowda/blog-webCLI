@@ -15,7 +15,7 @@ export class GitHubError extends Error {
 // bare "Resource not accessible". Say which request, which permission and which repository.
 export function permissionHint(status, method, path, message) {
   if (status === 422 && method === 'PATCH' && /fast forward/i.test(message)) {
-    return 'The branch changed after this publish was planned (someone pushed, or another tab published), so the commit was not applied and nothing on the branch was overwritten. Reload the page and publish again.';
+    return 'The branch changed after this operation was planned, so this commit was not applied. Earlier image uploads may already have succeeded. Keep this tab open to preserve your work and staged images; review the latest version in another tab before retrying.';
   }
   if (status !== 403 || !/not accessible by/i.test(message)) return '';
   const m = /^\/repos\/([^/]+\/[^/?]+)/.exec(path);

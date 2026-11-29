@@ -1813,7 +1813,7 @@ async function editorView(repo, r) {
       const { slug, text, md } = buildText();
       const fromSlug = existing && slug !== existing.post.slug ? existing.post.slug : undefined;
       const used = new Set(collectAssetRefs(quill.getContents(), readFields()));
-      const plan = await heavy('Preparing the pre-flight…', () => planChange(gh, { repo, branch, slug, fromSlug, text, kind, staged: [...staged.values()].filter((s) => used.has(`asset:${s.key}/${s.path}`)), mode: correcting ? 'pr' : 'direct', create: isNew }), { button: go });
+      const plan = await heavy('Preparing the pre-flight…', () => planChange(gh, { repo, branch, slug, fromSlug, text, expectedText: existing?.text, kind, staged: [...staged.values()].filter((s) => used.has(`asset:${s.key}/${s.path}`)), mode: correcting ? 'pr' : 'direct', create: isNew }), { button: go });
       if (fromSlug) plan.headline = [`Rename unpublished draft "${fromSlug}" to "${slug}". No public address is being moved.`];
       const warnings = currentSlugWarnings();
       if (warnings.length) plan.headline = [...(plan.headline || []), ...warnings.map(({ token, corrections }) => `Possible URL typo: "${token}" could be ${corrections.map((word) => `"${word}"`).join(' or ')} from this post. Publishing unchanged is allowed; cancel to edit the slug.`)];
@@ -1830,7 +1830,7 @@ async function editorView(repo, r) {
         deploy.track({ sha: pushed.sha, since: Date.now(), url: `${now.domain}/${slug}/`, published: f.status.value === 'published', isNew: creating, soft: !isPageKind && liveEnabled(now) && (!creating || ownsNotFoundPage(now)) });
       }
       const path = `${isPageKind ? 'pages' : 'posts'}/${slug}.md`;
-      existing = { post: parsePost({ path, text }) };
+      existing = { post: parsePost({ path, text }), text };
       isNew = false;
       slugEditable = slugEditable && !isPageKind && f.status.value !== 'published';
       f.slug.disabled = !slugEditable;

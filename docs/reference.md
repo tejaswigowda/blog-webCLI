@@ -2355,6 +2355,12 @@ upload, and nothing is uploaded until you confirm.
   refusal code (or "Something went wrong") and stays until you dismiss it. While a dialog is
   open the toasts appear inside it, so they can still be read and closed. Problems with a form
   field, and a page that cannot load, stay where they are, next to what they are about.
+* **Concurrent edits**: a publish refuses if its branch moves after the pre-flight, or if the
+  post or page changed since the editor opened it. Keep the editor tab open to retain unsaved
+  text and staged pictures. Compare the latest source in another tab and reconcile any changes
+  before retrying; a reload would discard unsaved work. Image uploads made before a failed
+  publish can already be committed. A retry reuses an identical uploaded image rather than
+  creating another identical image commit.
 * **Corrections**: "Suggest a correction" opens the editor on the post body (or, for a standalone page, `#…&correctpage=slug`); submitting opens
   a pull request on a new branch (default branch untouched). Without write access the app
   links to GitHub's own fork-and-edit page.

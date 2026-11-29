@@ -235,7 +235,7 @@ export async function draftSlugEditable(gh, { repo: where, ref, slug }) {
 // remove: delete posts/<slug>.md (or pages/<slug>.md). It is planned as the post going back to a draft, which already takes a post out of the
 // index, the listings, the feed, the sitemap and search, and removes its generated page and redirects; then the source file goes too.
 // comments: the post's comments/<slug>.json as it will be (text), or null to remove it; undefined leaves them as committed.
-export async function planChange(gh, { repo: where, branch, slug, fromSlug, text, staged = [], mode = 'direct', create = false, kind = 'post', remove = false, lockPatch = {}, comments }) {
+export async function planChange(gh, { repo: where, branch, slug, fromSlug, text, expectedText, staged = [], mode = 'direct', create = false, kind = 'post', remove = false, lockPatch = {}, comments }) {
   const { repo, folder } = parseRepoRef(where);
   const prefix = folder ? `${folder}/` : '';
   const head = await gh.headCommit(repo, branch);
@@ -248,6 +248,11 @@ export async function planChange(gh, { repo: where, branch, slug, fromSlug, text
   const lock = tree.has('assets.lock.json') ? JSON.parse(await gh.readText(repo, prefix + 'assets.lock.json', head.sha)) : {};
   const target = `${kind === 'page' ? 'pages' : 'posts'}/${slug}.md`;
   const renaming = fromSlug !== undefined && fromSlug !== slug;
+  if (expectedText !== undefined) {
+    const source = renaming ? `posts/${fromSlug}.md` : target;
+    const current = tree.has(source) ? await gh.readText(repo, prefix + source, head.sha) : null;
+    if (current !== expectedText) throw new Refusal('source-changed', `The saved ${kind} changed or was deleted since you opened it. Keep this tab open to preserve your work and staged images; compare the latest version in another tab and reconcile your changes before publishing.`, source);
+  }
   if ((create || renaming) && tree.has(target)) throw new Refusal('slug-collision', `${target} already exists; a slug cannot replace another source`);
   // a post and a page share one address space: the second to claim a slug is refused
   const other = `${kind === 'page' ? 'posts' : 'pages'}/${slug}.md`;
@@ -744,8 +749,9 @@ export async function executePlan(gh, plan, { pullBody = '' } = {}) {
       baseTree: h.treeSha,
       files: g.files.map((f) => ({ path: f.path, content: f.content })),
       message: `Add ${g.files.length} asset${g.files.length === 1 ? '' : 's'} for "${plan.title}"`,
+      skipIfUnchanged: true,
     });
-    receipt.commits.push({ repo: g.repo, branch: g.branch, ...c, files: g.files.length });
+    if (!c.unchanged) receipt.commits.push({ repo: g.repo, branch: g.branch, ...c, files: g.files.length });
     if (shared) {
       parent = c.sha;
       baseTree = c.treeSha;

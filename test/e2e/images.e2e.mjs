@@ -100,6 +100,59 @@ test('Quill editor resizes vertically by dragging without changing its width or 
   }
 });
 
+test('long editor content scrolls inside one resizable editor', { skip, timeout: 60000 }, async () => {
+  const { page, close } = await signedIn(blogJson({ repo: 'example/blog' }));
+  try {
+    await page.evaluate("location.hash = '#repo=example/blog&new'; 0");
+    await until(page, "document.querySelector('#editor .ql-editor')");
+    const result = await page.evaluate(`(() => {
+      const container = document.querySelector('#editor');
+      const editor = container.querySelector('.ql-editor');
+      Quill.find(container).setText(('A long paragraph with words to wrap.\\n').repeat(100));
+      editor.scrollTop = editor.scrollHeight;
+      return {
+        containerOverflow: getComputedStyle(container).overflow,
+        editorOverflow: getComputedStyle(editor).overflowY,
+        scrollTop: editor.scrollTop,
+        text: Quill.find(container).getText(),
+      };
+    })()`);
+    assert.equal(result.containerOverflow, 'hidden', 'the outer resizable container must not add another scrollbar');
+    assert.equal(result.editorOverflow, 'auto');
+    assert.ok(result.scrollTop > 0, 'the inner editor can still scroll');
+    assert.equal(result.text, 'A long paragraph with words to wrap.\n'.repeat(100));
+  } finally {
+    close();
+  }
+});
+
+test('editing a changed post refuses publication without losing the open draft', { skip, timeout: 60000 }, async () => {
+  const { page, close } = await signedIn(blogJson({ repo: 'example/blog' }));
+  try {
+    const source = (body) => `---\nslug: conflict\ntitle: Conflict\ndate: 2026-01-01\nstatus: published\n---\n\n${body}\n`;
+    await page.evaluate(`(async () => {
+      const { GitHub } = await import('/app/github.js');
+      const { createNet } = await import('/app/net.js');
+      window.__writer = new GitHub(createNet(window.__fake.fetch), { token: 'github_pat_test' });
+      window.__site = await import('/app/site.js');
+      await __site.executePlan(__writer, await __site.planChange(__writer, { repo:'example/blog', branch:'main', slug:'conflict', text:${JSON.stringify(source('Original text.'))}, create:true }));
+    })()`);
+    await page.evaluate("location.hash = '#repo=example/blog&edit=conflict'; 0");
+    await until(page, "document.querySelector('#editor .ql-editor')");
+    await page.evaluate("Quill.find(document.querySelector('#editor')).setText('My unsaved draft.\\n'); 0");
+    await page.evaluate(`(async () => {
+      await __site.executePlan(__writer, await __site.planChange(__writer, { repo:'example/blog', branch:'main', slug:'conflict', text:${JSON.stringify(source('Newer published text.'))} }));
+    })()`);
+    await clickText(page, '#view button', 'Publish');
+    await until(page, "document.querySelector('.toast.error')");
+    assert.match(await page.evaluate("document.querySelector('.toast.error').innerText"), /source-changed/);
+    assert.match(await page.evaluate("document.querySelector('#editor .ql-editor').innerText"), /My unsaved draft/);
+    assert.match(await page.evaluate("window.__fake.files('example/blog')['posts/conflict.md']"), /Newer published text/);
+  } finally {
+    close();
+  }
+});
+
 test('Quill picture presets survive saving and control rendered images with default and pinned themes', { skip, timeout: 60000 }, async () => {
   const picture = 'data:image/svg+xml,' + encodeURIComponent(await readFile(path.join(root, 'examples/theme-plain/img/rule.svg'), 'utf8'));
   const web = await serve(root);

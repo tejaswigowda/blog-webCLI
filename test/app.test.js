@@ -89,7 +89,7 @@ test('a branch that moved gives an explanation, and requests are never served fr
     return Promise.resolve(new Response(JSON.stringify({ message: 'Update is not a fast forward' }), { status: 422 }));
   };
   const gh = new GitHub(createNet(moved), { token: 'github_pat_x' });
-  await assert.rejects(gh.api('PATCH', '/repos/me/b/git/refs/heads/main', { sha: 'x' }), /Reload the page and publish again/);
+  await assert.rejects(gh.api('PATCH', '/repos/me/b/git/refs/heads/main', { sha: 'x' }), /Keep this tab open.*staged images/);
   await gh.api('GET', '/repos/me/b/commits/main').catch(() => {});
   assert.deepEqual(seen, ['no-store', 'no-store'], 'GitHub caches branch heads for 60s; a stale head makes the next commit a non-fast-forward');
 });
@@ -239,4 +239,23 @@ test('publish refuses to overwrite work pushed since planning (no force)', async
   await executePlan(authed, other);
   await assert.rejects(executePlan(authed, plan), /422|fast forward/);
   assert.ok(server.files('example/blog')['posts/fresh-post.md'].includes('Someone else'));
+});
+
+test('preflight refuses a post changed or deleted since it was opened', async () => {
+  const { server, authed } = await world();
+  const slug = 'markdown-is-the-format';
+  const original = server.files('example/blog')[`posts/${slug}.md`];
+  const changed = original.replace('every tool in the world', 'a newer edit');
+  await executePlan(authed, await planChange(authed, { repo: 'example/blog', branch: 'main', slug: 'fresh-post', text: NEW_POST(), create: true }));
+  await executePlan(authed, await planChange(authed, { repo: 'example/blog', branch: 'main', slug, text: changed, expectedText: original }));
+  await assert.rejects(
+    planChange(authed, { repo: 'example/blog', branch: 'main', slug, text: original, expectedText: original }),
+    (e) => e instanceof Refusal && e.code === 'source-changed' && /Keep this tab open/.test(e.detail),
+  );
+  assert.ok(server.files('example/blog')[`posts/${slug}.md`].includes('a newer edit'));
+  await executePlan(authed, await planChange(authed, { repo: 'example/blog', branch: 'main', slug, remove: true }));
+  await assert.rejects(
+    planChange(authed, { repo: 'example/blog', branch: 'main', slug, text: original, expectedText: changed }),
+    (e) => e instanceof Refusal && e.code === 'source-changed',
+  );
 });
